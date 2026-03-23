@@ -1,0 +1,14 @@
+var error_code = {
+    OPERATION_FAILED: 0,
+    SUCCESS: 1,
+    DATA_NOT_FOUND: 2,
+    OTP: 4,
+    FREE_USAGE_LIMIT_REACHED: 5,
+    EMAIL_NOT_VERIFIED: 7,
+    INCOMPLETE_SIGNUP: 8,
+    INVALID_TOKEN_OR_INVALID_API_KEY: -1,
+    SUCCESS_STATUS: 200,
+    UNAUTHORIZED: 401,
+}
+
+export default error_code;
