@@ -118,7 +118,7 @@ const checkAdminToken = async function (req, res, next) {
     const decoded = jwt.verify(token, JWT_ACCESS_SECRET);
     console.log("Decoded JWT:", decoded);
 
-    const user = await User.findOne({ _id: decoded.id, is_active: true, is_deleted: false });
+    const user = await User.findOne({ _id: decoded.id, is_active: true, is_deleted: false, role: "admin" });
 
     if (!user) {
       return sendResponse(req, res, 401, error_code.INVALID_TOKEN_OR_INVALID_API_KEY, { keyword: "rest_keywords_token_invalid", components: {} }, {}

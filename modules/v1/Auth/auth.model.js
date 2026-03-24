@@ -16,8 +16,8 @@ let Auth = {
 
             const encryptedPassword = await encryption(password);
 
-            const query = login_type == 'S' 
-                ? { country_code: country_code, phone_number: phone_number, is_active: true, is_deleted: false } 
+            const query = login_type == 'S'
+                ? { country_code: country_code, phone_number: phone_number, is_active: true, is_deleted: false }
                 : { social_id: social_id, login_type: login_type, is_active: true, is_deleted: false };
 
             console.log('query :', query);
@@ -26,7 +26,7 @@ let Auth = {
 
             if (userData && userData.length > 0) {
                 const user = userData[0];
-                
+
                 // Check if email is verified
                 if (!user.is_verified) {
                     // Resend verification email
@@ -82,13 +82,13 @@ let Auth = {
 
             const sr_no = await getNextSequence('User');
             const verificationToken = crypto.randomBytes(32).toString('hex');
-            
+
             const user = new User({
                 first_name,
                 last_name,
                 email,
                 password: encryptedPassword,
-                phone_number: phone, 
+                phone_number: phone,
                 country_code,
                 role: 'user',
                 sr_no,
@@ -97,7 +97,7 @@ let Auth = {
             });
 
             const saved = await user.save();
-            
+
             // Send verification email
             const emailHtml = verification_email(`${first_name} ${last_name}`, verificationToken);
             await common.sendEmail(email, 'Verify Your Email - PetAdopt', emailHtml);
@@ -131,11 +131,53 @@ let Auth = {
                 phone_number: phone,
                 country_code
             }, { new: true }).select('-password').lean();
-            
+
             return sendResponse(req, res, error_code.SUCCESS_STATUS, error_code.SUCCESS, { keyword: "rest_keywords_profile_update_success", components: {} }, updated);
         } catch (error) {
             console.error('updateProfile error:', error);
             return sendResponse(req, res, error_code.SUCCESS_STATUS, error_code.OPERATION_FAILED, { keyword: "rest_keyword_something_went_wrong", components: {} }, null);
+        }
+    },
+
+    refreshAccessToken: async (req, res) => {
+        try {
+            const { email } = req.body;
+            const deviceType = req.headers["device-type"] || "W";
+
+            const user = await User.findOne({ email: email, is_active: true, is_deleted: false, role: 'user' });
+
+            if (!user) {
+                return sendResponse(req, res, 401, error_code.INVALID_TOKEN_OR_INVALID_API_KEY, { keyword: "rest_keywords_token_invalid", components: {} }, {});
+            }
+
+            const deviceMatch = user.device_info.find(d => d.device_type === deviceType);
+
+            if (!deviceMatch || !deviceMatch.refresh_token) {
+                return sendResponse(req, res, 401, error_code.INVALID_TOKEN_OR_INVALID_API_KEY, { keyword: "rest_keywords_token_invalid", components: {} }, {});
+            }
+
+            try {
+                jwt.verify(deviceMatch.refresh_token, JWT_REFRESH_SECRET);
+            } catch (err) {
+                const keyword = err.name === "TokenExpiredError" ? "rest_keywords_refresh_expired" : "rest_keywords_token_invalid";
+                return sendResponse(req, res, 401, error_code.INVALID_TOKEN_OR_INVALID_API_KEY, { keyword, components: {} }, {});
+            }
+
+            const accessToken = jwt.sign(
+                { id: user._id, email: user.email },
+                process.env.JWT_ACCESS_SECRET,
+                { expiresIn: "45m" }
+            );
+
+            // Update token in device_info
+            const deviceIndex = user.device_info.findIndex(d => d.device_type === deviceType);
+            user.device_info[deviceIndex].device_token = accessToken; // Note: original code updated 'token', but schema has 'device_token'
+            await user.save();
+
+            return sendResponse(req, res, 200, error_code.SUCCESS, { keyword: "rest_keywords_access_token_generated", components: {} }, { ...user.toObject(), accessToken, expires_in: process.env.ACCESS_TOKEN_EXPIRES_IN || "45m", });
+        } catch (error) {
+            console.error("refreshAccessToken error:", error);
+            return sendResponse(req, res, 500, error_code.INVALID_TOKEN_OR_INVALID_API_KEY, { keyword: "rest_keywords_internal_error", components: {} }, {});
         }
     },
 

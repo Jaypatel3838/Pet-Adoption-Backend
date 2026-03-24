@@ -7,6 +7,7 @@ import constants from "../../../../config/constants.js";
 import User from "../../../schemas/User.js";
 import Pet from "../../../schemas/Pet.js"; // Import Pet for dashboard if needed
 import Breed from "../../../schemas/Breed.js";
+import Species from "../../../schemas/Species.js";
 const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
 
@@ -84,12 +85,9 @@ let Auth = {
 
             const dashboard = {
                 totalUsers,
-                totalPosts: 0, // Placeholder for missing model
-                totalGroups: 0, // Placeholder
-                totalSubscribers: 0, // Placeholder
-                totalRevenue: 0, // Placeholder
                 totalPets,
-                totalConsultantBookings: 0 // Placeholder
+                totalBreeds,
+                totalSpecies
             };
 
             const twoWeeksAgo = new Date();
@@ -112,7 +110,7 @@ let Auth = {
             const { email } = req.body;
             const deviceType = req.headers["device-type"] || "W";
 
-            const user = await User.findOne({ email: email, is_active: true, is_deleted: false });
+            const user = await User.findOne({ email: email, is_active: true, is_deleted: false, role: 'admin' });
 
             if (!user) {
                 return sendResponse(req, res, 401, error_code.INVALID_TOKEN_OR_INVALID_API_KEY, { keyword: "rest_keywords_token_invalid", components: {} }, {});

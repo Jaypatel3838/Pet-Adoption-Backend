@@ -30,6 +30,9 @@ const rules = {
     "forgot_password_mail": {
         "recover_by": "required|string"
     },
+    "generate_access_token": {
+        "email": "required|string",
+    },
     "create_pin": {
         "email": "required|string",
         "new_pin": "required|string"

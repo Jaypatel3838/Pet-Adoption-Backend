@@ -13,7 +13,7 @@ const common = {
         const accessToken = jwt.sign(
             { id: user._id || user.id, email: user.email },
             JWT_ACCESS_SECRET,
-            { expiresIn: "7d" }
+            { expiresIn: "30m" }
         );
 
         const refreshToken = jwt.sign(
